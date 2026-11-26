@@ -124,10 +124,14 @@ test('capacitor.config.json はアプリID・名前・Webディレクトリが�
 });
 
 test('iOS の CI はカメリコの名前・バンドルで検査する', () => {
+  // ビルド処理は ci-ios.sh に集約され、ワークフローはそれを呼ぶだけ
   const yml = fs.readFileSync(new URL('../.github/workflows/ios-build.yml', import.meta.url), 'utf8');
-  assert.match(yml, /APP_NAME: カメリコ/);
-  assert.match(yml, /BUNDLE_ID: com\.shodai4\.cameragearmanager/);
-  assert.match(yml, /NSCameraUsageDescription/);
-  assert.match(yml, /CODE_SIGN_ENTITLEMENTS/);
-  assert.match(yml, /npm test/);
+  const sh = fs.readFileSync(new URL('../scripts/ci-ios.sh', import.meta.url), 'utf8');
+  const configure = fs.readFileSync(new URL('../scripts/configure-ios.mjs', import.meta.url), 'utf8');
+  assert.match(yml, /bash scripts\/ci-ios\.sh/);
+  assert.match(sh, /APP_NAME="\$\{APP_NAME:-カメリコ\}"/);
+  assert.match(sh, /BUNDLE_ID="\$\{BUNDLE_ID:-com\.shodai4\.cameragearmanager\}"/);
+  assert.match(sh, /NSCameraUsageDescription/);
+  assert.match(sh, /npm test/);
+  assert.match(configure, /CODE_SIGN_ENTITLEMENTS/);
 });
