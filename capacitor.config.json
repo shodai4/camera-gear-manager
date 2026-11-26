@@ -1,0 +1,14 @@
+{
+  "appId": "com.shodai4.cameragearmanager",
+  "appName": "カメリコ",
+  "webDir": "www",
+  "server": {
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f1efe9",
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

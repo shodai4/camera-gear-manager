@@ -1,0 +1,12 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+*.local
+.env
+.preview/
+www/
+ios/
+!plugins/cameriko-barcode-scanner/ios/
+!plugins/cameriko-barcode-scanner/ios/**
+!plugins/cameriko-icloud-sync/ios/
+!plugins/cameriko-icloud-sync/ios/**

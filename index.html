@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f1efe9">
+<meta name="description" content="カメラ機材の保有額・保管場所・持ち出しセットをまとめて管理。JANバーコード読み取り対応のカメリコ。">
+<title>カメリコ〜カメラ機材を管理するアプリ〜</title>
+<script>
+// 描画前にテーマを決める（ダーク設定で一瞬白い画面が出ないように）
+try {
+  var t = localStorage.getItem('camera-gear-manager/theme') || 'auto';
+  var dark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+} catch (e) { /* 保存が読めないときはライト */ }
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css?v=1.0.0">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<!-- 単色SVGアイコン（絵文字は使わない） -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.2 8.4c0-1 .8-1.8 1.8-1.8h2.1l1.3-2h7.2l1.3 2H19c1 0 1.8.8 1.8 1.8v8.4c0 1-.8 1.8-1.8 1.8H5c-1 0-1.8-.8-1.8-1.8z"/>
+      <circle cx="12" cy="12.6" r="3.5"/>
+    </symbol>
+    <symbol id="i-lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.4"/>
+      <circle cx="12" cy="12" r="4.6"/>
+      <path d="M9.4 9.2a4 4 0 0 1 2-1.1" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-tripod" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.6v6.2M12 9.8 5.6 20M12 9.8 18.4 20M9.6 16h4.8"/>
+      <circle cx="12" cy="4.2" r="1.2"/>
+    </symbol>
+    <symbol id="i-sd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6.4 3.6h8.2l3 3v13.8H6.4z"/>
+      <path d="M9 8.2v3M11.6 8.2v3M14.2 8.2v3"/>
+    </symbol>
+    <symbol id="i-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="7.2" y="3.4" width="9.6" height="7.2" rx="1.4"/>
+      <path d="M12 6.4l-1.6 2.4h3.2L12 11M9.4 13.6 7 20M14.6 13.6 17 20M12 13.4V20"/>
+    </symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 9.2h12v10.4H6z"/>
+      <path d="M9 9.2V6.4a3 3 0 0 1 6 0v2.8"/>
+      <path d="M9.4 13.4h5.2"/>
+    </symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.2"/>
+      <circle cx="12" cy="12" r="4.4"/>
+      <path d="M12 3.8v3.6M20.2 12h-3.6M12 20.2v-3.6M3.8 12h3.6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 3.6v4.2M15 3.6v4.2M6.6 7.8h10.8v3.4a5.4 5.4 0 0 1-10.8 0z"/>
+      <path d="M12 16.6V20.4"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M12 3.6 20.4 8 12 12.4 3.6 8z"/>
+      <path d="M3.6 12.2 12 16.6l8.4-4.4M3.6 16.2 12 20.6l8.4-4.4"/>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 6.8c0-.9.7-1.6 1.6-1.6h4c.5 0 1 .2 1.3.6L11.4 7h8c.9 0 1.6.7 1.6 1.6v8.6c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6z"/>
+    </symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/>
+    </symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/>
+      <path d="M8 9v6M12 9v6M16 9v6"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>
+    </symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 4l16 16"/><path d="M9.2 6.9A9.6 9.6 0 0 1 12 6.4c6 0 9.4 5.6 9.4 5.6a17 17 0 0 1-2.7 3.3M6.4 8.3A17 17 0 0 0 2.6 12S6 17.6 12 17.6c1 0 1.9-.2 2.8-.5"/>
+      <path d="M10.1 10.2a2.8 2.8 0 0 0 3.8 3.9"/>
+    </symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 4l5 5-9.5 9.5L4 20l1.5-6.5z"/><path d="M13 6l5 5"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+      <rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2"/><path d="M15.6 8.4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.6a2 2 0 0 0 2 2h2.4"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.6 6.6h14.8M9.4 6.6V4.4h5.2v2.2M6.6 6.6l.9 13h9l.9-13"/>
+      <path d="M10.2 10v6M13.8 10v6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6l4.4 4.4L19 6.6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M12 3.8l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 17.1l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/>
+    </symbol>
+    <symbol id="i-star-solid" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.8l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 17.1l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 20V4M4 7l3-3 3 3"/><path d="M13 8h7M13 12.5h5M13 17h3"/>
+    </symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.2" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18.8" cy="12" r="1.8" fill="currentColor"/></symbol>
+    <symbol id="i-camera-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.2 10.4A2 2 0 0 1 6.2 8.4h1.5l1.2-1.8h6.2l1.2 1.8h1.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6.2a2 2 0 0 1-2-2z"/>
+      <circle cx="12" cy="13.6" r="3.1"/><path d="M16.6 2.4l2.6 2.6-2.6 2.6"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v10M8 10.4l4 4 4-4M4.6 19.4h14.8"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 14.4v-10M8 8.4l4-4 4 4M4.6 19.4h14.8"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.4"/><circle cx="12" cy="7.8" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="app-header">
+  <div class="hrow">
+    <h1>カメリコ</h1>
+    <span class="quota" id="hdrNote"></span>
+    <button class="hbtn" id="btnHeaderSearch" aria-label="検索"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+    <button class="hbtn" id="btnHeaderMore" aria-label="メニュー" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- 機材（保管場所ごとの在庫と総額） -->
+  <section id="view-stock">
+    <div class="totalcard" id="totalCard">
+      <div class="total-top">
+        <span class="total-label">保有総額</span>
+        <button class="eyebtn" id="btnMask" aria-pressed="false" aria-label="金額を隠す">
+          <svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>
+        </button>
+      </div>
+      <div class="total-value" id="totalValue">¥0</div>
+      <div class="total-sub"><span id="totalPoints">0点</span><span class="dot">・</span><span id="totalKinds">0種類</span></div>
+    </div>
+
+    <div class="folderbar" id="folderBar" role="tablist" aria-label="保管場所"></div>
+
+    <div class="filterbar">
+      <button type="button" class="fchip" id="chipNeed" aria-pressed="false">買うもの <b id="needCount">0</b></button>
+      <button type="button" class="fchip" id="chipFav" aria-pressed="false">お気に入り</button>
+      <button type="button" class="fchip sortchip" id="btnSort"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg><span id="sortLabel">更新順</span></button>
+    </div>
+
+    <div class="sechead">
+      <svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>
+      <span id="stockTitle">すべての機材</span>
+      <b id="stockCount">0</b>
+    </div>
+    <div id="itemList"></div>
+    <div class="empty" id="stockEmpty" hidden>
+      <svg class="ic big" aria-hidden="true"><use href="#i-camera"/></svg>
+      <p id="stockEmptyText">機材がまだありません</p>
+      <button class="btn primary" id="btnEmptyAdd">機材を追加</button>
+    </div>
+  </section>
+
+  <!-- デッキ（持ち出しセット＋出発前チェックリスト） -->
+  <section id="view-decks" hidden>
+    <div class="sechead">
+      <svg class="ic" aria-hidden="true"><use href="#i-deck"/></svg>
+      <span>デッキ</span>
+      <b id="deckCount">0</b>
+    </div>
+    <div id="deckList"></div>
+    <div class="empty" id="deckEmpty" hidden>
+      <svg class="ic big" aria-hidden="true"><use href="#i-deck"/></svg>
+      <p>持ち出しセットを作ると、出発前のチェックリストになります</p>
+      <button class="btn primary" id="btnEmptyDeck">デッキを作る</button>
+    </div>
+  </section>
+
+  <!-- カタログ（メーカー ＞ シリーズ） -->
+  <section id="view-catalog" hidden>
+    <div class="card catalog-filter">
+      <div class="catalog-search">
+        <input id="catQ" type="search" placeholder="商品名・型番・JAN" autocomplete="off" inputmode="search" enterkeyhint="search" aria-label="カタログを検索">
+        <button id="catQClear" aria-label="検索をやめる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <p class="micro" id="catNote"></p>
+    </div>
+    <div class="sechead">
+      <svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>
+      <span id="catHeadTitle">メーカー</span>
+      <b id="catCount">0</b>
+      <button type="button" class="allbtn" id="catToggleAll" hidden>すべて開く</button>
+    </div>
+    <div id="catTree"></div>
+  </section>
+
+  <!-- 検索（キーワード・JAN・バーコード・手動登録） -->
+  <section id="view-search" hidden>
+    <div class="card searchcard">
+      <div class="searchbox">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="searchQ" type="search" placeholder="名前・メーカー・型番・JAN" autocomplete="off" inputmode="search" enterkeyhint="search" aria-label="検索">
+        <button id="searchQClear" aria-label="検索をやめる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="janrow">
+        <input id="janInput" inputmode="numeric" placeholder="JAN 13桁" autocomplete="off" aria-label="JANコード">
+        <button class="btn primary" id="btnLookup">照合</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnScanSearch"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg>バーコード</button>
+        <button class="btn" id="btnManualAdd"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>手動で登録</button>
+      </div>
+    </div>
+    <div id="searchResults"></div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="view-settings" hidden>
+    <div class="card">
+      <h2 class="card-t">保有額の分析</h2>
+      <div class="stat-grid">
+        <div class="stat"><b id="setValue">¥0</b><span>合計金額</span></div>
+        <div class="stat"><b id="setPoints">0点</b><span>点数</span></div>
+      </div>
+      <div class="bars" id="catBars"></div>
+      <p class="micro" id="catNote2"></p>
+    </div>
+    <div class="card">
+      <h2 class="card-t">表示</h2>
+      <div class="chipwrap" id="themeChips"></div>
+      <label class="switchrow" for="setMask">
+        <span>金額を隠す</span>
+        <button type="button" role="switch" id="setMask" aria-checked="false" aria-label="金額を隠す"><i></i></button>
+      </label>
+    </div>
+    <div class="card">
+      <h2 class="card-t">バックアップ</h2>
+      <div class="actions">
+        <button class="btn" id="btnExport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>バックアップ保存</button>
+        <button class="btn" id="btnImport"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>復元</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnCsv">CSV保存</button>
+      </div>
+      <input type="file" id="fileImport" accept="application/json,.json" class="sr">
+    </div>
+    <div class="card">
+      <h2 class="card-t">iCloudバックアップ</h2>
+      <p class="micro" id="icloudState">—</p>
+      <div class="actions">
+        <button class="btn" id="btnIcloudRestore" hidden>iCloudから復元</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="card-t">カタログ</h2>
+      <p class="micro" id="dictInfo">—</p>
+      <div class="actions">
+        <button class="btn" id="btnGuide"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>チュートリアル</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="card-t">データ</h2>
+      <div class="actions">
+        <button class="btn" id="btnSamples">サンプルを入れる</button>
+      </div>
+      <button class="btn danger block" id="btnWipe">全データを削除</button>
+    </div>
+    <p class="micro foot-note">Amazonのアソシエイトとして、適格販売により収入を得ています。また、本アプリの一部リンクには楽天・Yahoo!ショッピング等のアフィリエイトリンク（PR）を含みます。</p>
+    <p class="micro foot-links"><a href="privacy.html" target="_blank" rel="noopener noreferrer" data-legal="privacy.html">プライバシー</a> ・ <a href="terms.html" target="_blank" rel="noopener noreferrer" data-legal="terms.html">利用規約</a> ・ <a href="support.html" target="_blank" rel="noopener noreferrer" data-legal="support.html">サポート</a></p>
+    <p class="hint owner">お絵描き楽しも委員会（しょうだい）</p>
+  </section>
+</main>
+
+<!-- 右下の操作（機材の追加・読み取り。デッキでは新規作成） -->
+<button class="fab scan" id="btnScan" aria-label="バーコードを読み取る"><svg class="ic" aria-hidden="true"><use href="#i-scan"/></svg></button>
+<button class="fab" id="btnAdd" aria-label="追加"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+
+<nav class="tabbar" id="tabbar" aria-label="画面">
+  <button data-tab="stock" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg><span>機材</span></button>
+  <button data-tab="decks" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-deck"/></svg><span>デッキ</span></button>
+  <button data-tab="catalog" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>カタログ</span></button>
+  <button data-tab="search" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>検索</span></button>
+  <button data-tab="settings" aria-selected="false"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg><span>設定</span></button>
+</nav>
+
+<div class="sheet-mask" id="mask"></div>
+
+<!-- 機材の追加・編集 -->
+<div class="sheet sheet-tall" id="sheetItem" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
+  <h2 id="itemTitle">機材を追加<button class="close" data-close="sheetItem" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <form id="itemForm">
+    <div class="sheet-body">
+      <div class="field">
+        <label for="fName">商品名 <span class="req">必須</span></label>
+        <input id="fName" required maxlength="120" placeholder="例：α7 IV ボディ" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="fMaker">メーカー</label><input id="fMaker" list="makerOptions" maxlength="40" placeholder="ソニー" autocomplete="off"><datalist id="makerOptions"></datalist></div>
+        <div class="field"><label for="fCategory">カテゴリ</label><select id="fCategory"></select></div>
+      </div>
+      <div class="field"><label for="fModel">型番</label><input id="fModel" maxlength="60" placeholder="ILCE-7M4" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field-row">
+        <div class="field"><label for="fPrice">価格（円）</label><input id="fPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="298000"></div>
+        <div class="field"><label for="fQty">数量</label>
+          <div class="stepper">
+            <button type="button" data-qstep="-1" aria-label="1減らす"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
+            <input id="fQty" type="number" min="0" max="999" step="1" value="1" inputmode="numeric" aria-label="数量">
+            <button type="button" data-qstep="1" aria-label="1増やす"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label for="fFolder">保管場所</label><select id="fFolder"></select></div>
+      <div class="field-row togglerow">
+        <button type="button" class="favtoggle" id="fFav" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span>お気に入り</span></button>
+        <button type="button" class="favtoggle" id="fNeed" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>買うもの</span></button>
+      </div>
+      <details class="more" id="itemMore">
+        <summary><span class="more-mark" aria-hidden="true">▸</span><span>シリアル・メモ・写真</span><span class="more-badge" id="moreBadge" hidden></span></summary>
+        <div class="more-body">
+          <div class="field"><label for="fJan">JANコード</label><input id="fJan" inputmode="numeric" maxlength="13" placeholder="13桁" autocomplete="off"></div>
+          <div class="field"><label for="fSerial">シリアルNo</label><input id="fSerial" maxlength="60" placeholder="本体の裏など" autocomplete="off"></div>
+          <div class="field"><label for="fMemo">メモ</label><textarea id="fMemo" rows="2" maxlength="500" placeholder="買った店、付属品など"></textarea></div>
+          <div class="field">
+            <label>写真</label>
+            <div class="photo-edit">
+              <div class="photo-prev" id="photoPrev"><span>写真なし</span></div>
+              <div class="photo-btns">
+                <button type="button" class="btn mini" id="btnPhotoPick">撮る / 選ぶ</button>
+                <button type="button" class="btn mini danger" id="btnPhotoClear" hidden>写真を削除</button>
+              </div>
+            </div>
+            <p class="hint">端末内に保存（外部送信なし）</p>
+            <input type="file" id="fPhoto" accept="image/*" class="sr">
+          </div>
+          <div class="field">
+            <label for="fImageUrl">画像URL</label>
+            <input id="fImageUrl" type="url" inputmode="url" placeholder="https://..." autocomplete="off" autocapitalize="off" spellcheck="false">
+            <div class="actions">
+              <button type="button" class="btn mini" id="btnFetchImage">JANから画像を取得</button>
+            </div>
+            <p class="hint" id="imageHint">JAN完全一致の画像だけ使います</p>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="foot">
+      <button type="button" class="btn danger" id="btnDeleteItem" hidden>削除</button>
+      <button type="button" class="btn" data-close="sheetItem">キャンセル</button>
+      <button type="submit" class="btn primary" id="btnSaveItem">保存</button>
+    </div>
+  </form>
+</div>
+
+<!-- デッキの作成・名前変更 -->
+<div class="sheet" id="sheetDeck" role="dialog" aria-modal="true" aria-labelledby="deckTitle">
+  <h2 id="deckTitle">デッキを作る<button class="close" data-close="sheetDeck" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="field"><label for="fDeckName">名前</label><input id="fDeckName" maxlength="40" placeholder="取材用" autocomplete="off"></div>
+  <div class="field">
+    <label>プリセット</label>
+    <div class="chipwrap" id="deckPresets"></div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn" data-close="sheetDeck">キャンセル</button>
+    <button type="button" class="btn primary" id="btnSaveDeck">保存</button>
+  </div>
+</div>
+
+<!-- デッキの中身（チェックリスト） -->
+<div class="sheet sheet-tall" id="sheetDeckDetail" role="dialog" aria-modal="true" aria-labelledby="deckDetailTitle">
+  <h2 id="deckDetailTitle"><span id="deckDetailName">デッキ</span><button class="close" data-close="sheetDeckDetail" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="deck-summary" id="deckSummary"></div>
+  <div class="progress" id="deckProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <p class="deck-progress-label" id="deckProgressLabel">0 / 0 確認済み</p>
+  <div class="deck-actions">
+    <button type="button" class="btn mini" id="btnDeckAdd"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>機材を追加</button>
+    <button type="button" class="btn mini" id="btnDeckReset">すべて未チェックに戻す</button>
+    <button type="button" class="btn mini icon" id="btnDeckMenu" aria-label="デッキのメニュー"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
+  </div>
+  <div class="sheet-body" id="deckRows"></div>
+</div>
+
+<!-- デッキに入れる機材を選ぶ -->
+<div class="sheet sheet-tall" id="sheetPicker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <h2 id="pickerTitle">機材を追加<button class="close" data-close="sheetPicker" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="picker-search"><input id="pickerQ" type="search" placeholder="機材を絞る" autocomplete="off" aria-label="機材を絞る"></div>
+  <div class="sheet-body" id="pickerList"></div>
+</div>
+
+<!-- 並べ替え -->
+<div class="sheet" id="sheetSort" role="dialog" aria-modal="true" aria-labelledby="sortTitle">
+  <h2 id="sortTitle">並べ替え<button class="close" data-close="sheetSort" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="chipwrap" id="sortChips"></div>
+</div>
+
+<!-- 保管場所の管理 -->
+<div class="sheet" id="sheetFolders" role="dialog" aria-modal="true" aria-labelledby="foldersTitle">
+  <h2 id="foldersTitle">保管場所<button class="close" data-close="sheetFolders" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div id="folderManageList"></div>
+  <button class="btn primary block" id="btnAddFolder"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>保管場所を追加</button>
+  <p class="hint">削除しても機材は消えません（先頭の保管場所へ移ります）</p>
+</div>
+
+<!-- 保管場所の名前 -->
+<div class="sheet" id="sheetFolderEdit" role="dialog" aria-modal="true" aria-labelledby="folderEditTitle">
+  <h2 id="folderEditTitle">保管場所<button class="close" data-close="sheetFolderEdit" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="field"><label for="fFolderName">名前</label><input id="fFolderName" maxlength="20" placeholder="例：車の中" autocomplete="off"></div>
+  <div class="actions">
+    <button type="button" class="btn" data-close="sheetFolderEdit">キャンセル</button>
+    <button type="button" class="btn primary" id="btnSaveFolder">保存</button>
+  </div>
+</div>
+
+<!-- 行のメニュー -->
+<div class="sheet" id="sheetRowMenu" role="dialog" aria-modal="true" aria-labelledby="rowMenuTitle">
+  <h2 id="rowMenuTitle">機材<button class="close" data-close="sheetRowMenu" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <p class="hint" id="rowMenuSub"></p>
+  <div class="menulist">
+    <button class="menubtn" id="menuEdit"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>編集</button>
+    <button class="menubtn" id="menuFav" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span id="menuFavLabel">お気に入り</span></button>
+    <button class="menubtn" id="menuNeed" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span id="menuNeedLabel">買うもの</span></button>
+    <button class="menubtn" id="menuDeck"><svg class="ic" aria-hidden="true"><use href="#i-deck"/></svg>デッキに入れる</button>
+    <button class="menubtn danger" id="menuDelete"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>削除</button>
+  </div>
+</div>
+
+<!-- デッキのメニュー -->
+<div class="sheet" id="sheetChooseDeck" role="dialog" aria-modal="true" aria-labelledby="chooseDeckTitle">
+  <h2 id="chooseDeckTitle">デッキに入れる<button class="close" data-close="sheetChooseDeck" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="menulist" id="chooseDeckList"></div>
+</div>
+
+<div class="sheet" id="sheetDeckMenu" role="dialog" aria-modal="true" aria-labelledby="deckMenuTitle">
+  <h2 id="deckMenuTitle">デッキ<button class="close" data-close="sheetDeckMenu" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="menulist">
+    <button class="menubtn" id="deckMenuRename"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>名前を変える</button>
+    <button class="menubtn" id="deckMenuDuplicate"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>複製</button>
+    <button class="menubtn danger" id="deckMenuDelete"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>削除</button>
+  </div>
+</div>
+
+<!-- バーコード読取 -->
+<div class="sheet" id="sheetScan" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <h2 id="scanTitle">バーコード読取<button class="close" data-close="sheetScan" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="sheet-body">
+    <div class="scan-mode">
+      <button type="button" class="fchip cam" id="btnFacing" aria-label="カメラを切り替え"><svg class="ic" aria-hidden="true"><use href="#i-camera-flip"/></svg><span id="facingLabel">外カメラ</span></button>
+      <span class="scan-mode-note" id="scanModeNote">1本読むと閉じます</span>
+    </div>
+    <div class="scan-box" id="scanBox">
+      <video id="scanVideo" playsinline muted hidden></video>
+      <div class="reticle" id="scanReticle" hidden></div>
+      <p id="scanMsg">カメラを起動しています…</p>
+    </div>
+    <p class="scan-status" id="scanStatus" aria-live="polite"></p>
+  </div>
+  <div class="scan-foot">
+    <div class="field"><label for="manualJan">JANを手入力</label><input id="manualJan" inputmode="numeric" maxlength="13" placeholder="13桁" autocomplete="off"></div>
+    <div class="actions">
+      <button class="btn primary" id="btnManualLookup">照合</button>
+      <button class="btn" id="btnRescan">再起動</button>
+    </div>
+  </div>
+</div>
+
+<!-- JAN照合の結果 -->
+<div class="sheet" id="sheetJan" role="dialog" aria-modal="true" aria-labelledby="janTitle">
+  <h2 id="janTitle">JAN照合<button class="close" data-close="sheetJan" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div id="janResult"></div>
+</div>
+
+<!-- チュートリアル -->
+<div class="sheet sheet-tall" id="sheetGuide" role="dialog" aria-modal="true" aria-labelledby="guideTitle">  <h2 id="guideTitle">使い方<button class="close" data-close="sheetGuide" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="sheet-body" id="guideList"></div>
+</div>
+
+<!-- 法務・サポート（同梱ページをアプリ内で読む） -->
+<div class="sheet sheet-tall legal" id="sheetLegal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+  <h2 id="legalTitle">プライバシー<button class="close" data-close="sheetLegal" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="sheet-body legal-doc" id="legalBody"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div><script type="module" src="app.js?v=1.0.0"></script>
+</body>
+</html>

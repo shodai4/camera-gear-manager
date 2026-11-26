@@ -1,0 +1,26 @@
+{
+  "name": "camera-gear-manager",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "カメリコ（カメラ機材の保有額・保管場所・持ち出しデッキを管理するアプリ）",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8080",
+    "build": "node scripts/build.mjs",
+    "ios:add": "npm run build && npx cap add ios && node scripts/configure-ios.mjs",
+    "ios:sync": "npm run build && npx cap sync ios && node scripts/configure-ios.mjs",
+    "ios:open": "npx cap open ios",
+    "ios:assets": "python3 scripts/generate-ios-assets.py"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.4",
+    "@capacitor/ios": "^6.2.0",
+    "@capacitor/share": "^6.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

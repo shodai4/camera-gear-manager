@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f1efe9">
+<title>プライバシーポリシー ｜ カメリコ</title>
+<style>
+  :root { --ink:#1d2733; --ink2:#5b6b7c; --line:#e3ded2; --accent:#2b66c4; --bg:#f1efe9; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.75;
+    font-family:-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:19px; margin:8px 0 4px; }
+  h2 { font-size:15px; margin:24px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  p, li { font-size:13.5px; color:#33465a; }
+  .lead { font-size:12.5px; color:var(--ink2); }
+  a { color:var(--accent); }
+  .back { display:inline-block; margin-top:28px; font-size:13px; }
+  ul { padding-left:20px; }
+  .box { background:#faf8f3; border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>プライバシーポリシー</h1>
+  <p class="lead">カメリコ（カメラ機材を管理するアプリ）／制定日 2026年11月27日</p>
+
+  <div class="box">
+    <p>このアプリは、カメラ機材の保有額・保管場所・持ち出しセットを端末内で管理するアプリです。登録した機材・価格・数量・デッキ・メモ・写真は、利用者の端末（ブラウザまたはアプリの保存領域）だけに保存され、当方のサーバーへ送信しません。</p>
+  </div>
+
+  <h2>1. 端末内に保存する情報</h2>
+  <ul>
+    <li>機材の商品名、メーカー、カテゴリ、型番、JANコード、価格、数量、シリアルNo、メモ、保管場所</li>
+    <li>デッキ（持ち出しセット）の名前・入れた機材・必要数量・出発前チェックの状態</li>
+    <li>任意で入力した画像URL、カメラまたは写真から追加した機材の写真（長辺720pxに縮小して端末内に保存）</li>
+    <li>設定値（テーマ、金額の表示・非表示、並び順、保管場所）</li>
+  </ul>
+  <p>これらはアプリを削除すると失われます。機種変更の前に、設定画面の「バックアップ保存」でJSONファイルを作成できます。</p>
+
+  <h2>2. カメラの利用</h2>
+  <p>カメラは、バーコード（JANコード）の読み取りのためだけに、端末内で使用します。撮影した映像・画像・機材データを外部サーバーへ送信することはありません。読み取ったJANコードは端末内のカタログとの照合にのみ使います。</p>
+
+  <h2>3. 写真の利用</h2>
+  <p>写真は、利用者が選んだ画像を機材の写真として登録するために使います。画像は端末内で縮小し、端末内にのみ保存します。外部へ送信しません。</p>
+
+  <h2>4. 通信が発生する場面</h2>
+  <ul>
+    <li>商品画像：利用者が「JANから画像を取得」を押したときだけ、JANコードを当方が運用する中継サーバー（Cloudflare Workers）へ送り、楽天ウェブサービスまたはYahoo!ショッピングの商品検索APIへ転送して商品画像のURLを取得します。送るのはJANコードだけで、機材データや写真は送りません。JANが完全一致した商品の画像だけを使い、見つからない場合は似た商品の画像で補いません。</li>
+    <li>広告：iPhoneアプリ版では、画面の最下部に広告（Google AdMob）を表示します。広告の配信のために、Google が端末の識別子・おおよその位置・アプリの利用状況などを取得することがあります。広告の内容や情報の取り扱いは Google のポリシーに従います。このアプリに登録した機材・価格・写真・メモが、広告のために送信されることはありません。</li>
+    <li>iCloudバックアップ：iPhoneアプリ版でiCloudにサインインしている場合、機材・デッキ・設定のバックアップを、利用者自身のiCloud（キー・バリュー保存）へ自動で保存します。写真は容量が大きいため含みません。当方はその内容を見られません。</li>
+  </ul>
+
+  <h2>5. アフィリエイトプログラム</h2>
+  <p>Amazonのアソシエイトとして、適格販売により収入を得ています。本アプリの一部リンクには、Amazonアソシエイト・楽天アフィリエイト・バリューコマース（Yahoo!ショッピング）などのアフィリエイトリンク（PR）を含む場合があります。リンク経由で商品が購入された場合、当方に紹介料が支払われることがあります。商品の価格・在庫・販売条件は各通販サイトの表示が優先されます。</p>
+
+  <h2>6. 第三者提供</h2>
+  <p>端末内に保存された機材データを、当方が第三者へ提供することはありません。上記4の通信は、利用者の操作または広告の表示によって発生します。</p>
+
+  <h2>7. 未成年の利用</h2>
+  <p>未成年の方が利用する場合は、保護者の同意を得たうえでご利用ください。</p>
+
+  <h2>8. 改定</h2>
+  <p>内容を変更するときは、このページで告知します。重要な変更がある場合はアプリ内でもお知らせします。</p>
+
+  <h2>9. お問い合わせ</h2>
+  <p>カメリコ（お絵描き楽しも委員会 しょうだい）<br>
+  メール: <a href="mailto:shodai121ueda+cameriko@gmail.com">shodai121ueda+cameriko@gmail.com</a></p>
+
+  <a class="back" href="./">アプリに戻る</a>
+</main>
+</body>
+</html>
