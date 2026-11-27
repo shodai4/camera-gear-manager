@@ -5,6 +5,7 @@
 // 型番, 出典, シリーズ, キーワード, 価格]）。以前の {jan, name, ...} の object も読める。
 import { RAW } from './data/jan-part-1.js';
 import { categoryName, createItem, normalizeJAN, normalizeSearchText, searchTokens } from './core.js';
+import { inferMount } from './mount.js';
 
 const PARTS = [RAW];
 
@@ -155,13 +156,14 @@ export function searchCatalog(dict = JAN_DICTIONARY, query = '', { limit = 80 } 
   return out;
 }
 
-/** カタログの商品を自分の機材にする（価格・JAN・型番を引き継ぐ。価格0は空のまま） */
+/** カタログの商品を自分の機材にする（価格・JAN・型番・マウントを引き継ぐ。価格0は空のまま） */
 export function catalogToItem(entry, { folderId, now } = {}) {
   return createItem({
     name: entry.name,
     maker: entry.maker === UNKNOWN_MAKER ? '' : entry.maker,
     category: entry.category,
     model: entry.model,
+    mount: inferMount(entry),
     jan: entry.jan,
     price: entry.price ?? null,
     qty: 1,

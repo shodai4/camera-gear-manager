@@ -95,10 +95,10 @@ test('見た目はアイボリー基調・ダーク対応・下部タブ', () =>
   assert.match(css, /\.fab/);
 });
 
-test('Service Worker は cameriko-v1 で、主要ファイルをキャッシュする', () => {
+test('Service Worker は cameriko-v2 で、主要ファイルをキャッシュする', () => {
   const sw = read('sw.js');
-  assert.match(sw, /const CACHE = 'cameriko-v1'/);
-  for (const file of ['index.html', 'app.js', 'core.js', 'deck.js', 'data/jan-part-1.js', 'vendor/html5-qrcode.min.js']) {
+  assert.match(sw, /const CACHE = 'cameriko-v2'/);
+  for (const file of ['index.html', 'app.js', 'core.js', 'deck.js', 'shops.js', 'data/jan-part-1.js', 'vendor/html5-qrcode.min.js']) {
     assert.ok(sw.includes(`./${file}`), `${file} がキャッシュ一覧にありません`);
   }
 });

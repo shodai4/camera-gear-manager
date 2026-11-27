@@ -17,6 +17,8 @@ export const WEB_ASSETS = [
   'core.js',
   'deck.js',
   'app.js',
+  'shops.js',
+  'mount.js',
   'icloud.js',
   'images.js',
   'scanner.js',

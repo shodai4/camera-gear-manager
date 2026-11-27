@@ -5,6 +5,7 @@
 //   - すぐ読める localStorage を正とし、同じ内容を IndexedDB にも置く。
 //   - 起動時は localStorage を読み、空のときだけ IndexedDB から拾う。
 //   - どちらも無い端末（テスト・プライベートブラウズ）ではメモリだけに載せる。
+import { inferMount, normalizeMount } from './mount.js';
 
 export const APP_NAME = 'カメリコ';
 export const APP_FULL_NAME = 'カメリコ〜カメラ機材を管理するアプリ〜';
@@ -158,12 +159,16 @@ export function normalizeImageUrl(value) {
 /** 新規機材（足りない項目は初期値で補う） */
 export function createItem(partial = {}, { now = new Date().toISOString() } = {}) {
   const folderId = text(partial.folderId);
+  const category = categoryName(partial.category);
+  // マウントはボディとレンズだけ推定する（フィルター等の型番を拾わない）
+  const mountable = category === 'ボディ' || category === 'レンズ';
   return {
     id: text(partial.id) || uid('i'),
     name: text(partial.name),
     maker: text(partial.maker),
-    category: categoryName(partial.category),
+    category,
     model: text(partial.model),
+    mount: normalizeMount(partial.mount) || (mountable ? inferMount({ ...partial, category }) : ''),
     jan: normalizeJAN(partial.jan || ''),
     price: clampPrice(partial.price),
     qty: clampQty(partial.qty, 1),

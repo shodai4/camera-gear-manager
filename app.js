@@ -28,8 +28,12 @@ import {
   parseCloudBackup, readCloud, writeCloud,
 } from './icloud.js';
 import { setupAdBanner } from './admob.js';
+import { describeSearchQuery, productMetaRows, shopSearchLinks } from './shops.js';
 import { exportFailureMessage, exportFile } from './export-file.js';
 import { buildSamples } from './samples.js';
+import {
+  deckMountAdvice, inferMount, lensMountStatus, mountAdviceText, mountSelectOptions, mountShort,
+} from './mount.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -261,6 +265,7 @@ function itemRow(item) {
   main.append(h('div', { class: 'row-sub', text: sub || folderLabel(state.folders, item.folderId) }));
   const tags = h('div', { class: 'tags' });
   tags.append(h('span', { class: 'tag', text: categoryName(item.category) }));
+  if (item.mount) tags.append(h('span', { class: 'tag mount', text: mountShort(item.mount) }));
   if (item.need) tags.append(h('span', { class: 'tag need', text: '買うもの' }));
   if (sub) tags.append(h('span', { class: 'tag', text: folderLabel(state.folders, item.folderId) }));
   main.append(tags);
@@ -401,7 +406,10 @@ function renderDecks() {
 /* ---------------- カタログタブ ---------------- */
 
 function catalogItemRow(entry) {
-  const row = h('div', { class: 'catitem' });
+  // 行そのものをタップすると商品の詳細（通販リンク付き）が開く。＋は機材に追加。
+  const row = h('div', {
+    class: 'catitem', role: 'button', tabindex: '0', dataset: { jan: entry.jan, action: 'product' },
+  });
   const name = h('div', { class: 'cname' });
   name.append(h('b', { text: entry.name }));
   const sub = [entry.model, entry.spec, entry.size].filter(Boolean).join(' ・ ') || entry.jan;
@@ -414,6 +422,59 @@ function catalogItemRow(entry) {
   add.append(icon('plus'));
   row.append(add);
   return row;
+}
+
+/* ---------------- 商品の詳細シート ---------------- */
+
+let productJan = '';
+
+function openProductSheet(jan) {
+  const entry = lookupJAN(jan, JAN_DICTIONARY);
+  if (!entry) {
+    toast('カタログにありません');
+    return;
+  }
+  productJan = entry.jan;
+  renderProductSheet(entry);
+  openSheet('sheetProduct');
+}
+
+function renderProductSheet(entry) {
+  $('#productName').textContent = entry.name;
+  const meta = $('#productMeta');
+  meta.replaceChildren();
+  const rows = productMetaRows(entry);
+  const mount = inferMount(entry);
+  if (mount && (entry.category === 'ボディ' || entry.category === 'レンズ')) {
+    rows.splice(Math.min(1, rows.length), 0, { label: 'マウント', value: mountShort(mount) });
+  }
+  for (const row of rows) {
+    meta.append(h('div', { class: 'prow' },
+      h('span', { class: 'plabel', text: row.label }),
+      h('span', { class: 'pvalue', text: row.value })));
+  }
+  if (entry.price) {
+    meta.append(h('div', { class: 'prow' },
+      h('span', { class: 'plabel', text: '参考価格' }),
+      h('span', { class: 'pvalue', text: money(entry.price) })));
+  }
+  const owned = state.items.filter((item) => item.jan === entry.jan).length;
+  if (owned) {
+    meta.append(h('div', { class: 'prow' },
+      h('span', { class: 'plabel', text: '持っている' }),
+      h('span', { class: 'pvalue', text: formatCount(owned) })));
+  }
+  $('#productQuery').textContent = describeSearchQuery(entry);
+  const links = $('#productLinks');
+  links.replaceChildren();
+  for (const link of shopSearchLinks(entry)) {
+    // target="_blank" はアプリ内ではシステムのブラウザ（Safari）で開く
+    links.append(h('a', {
+      class: 'shoplink', href: link.url, target: '_blank', rel: 'noopener noreferrer',
+      dataset: { shop: link.id }, text: link.label,
+    }));
+  }
+  $('#btnProductAdd').dataset.jan = entry.jan;
 }
 
 function renderCatalog() {
@@ -664,6 +725,7 @@ async function openItemSheet(id = null, preset = {}) {
   $('#fCategory').replaceChildren();
   for (const category of CATEGORIES) $('#fCategory').append(h('option', { value: category.name, text: category.name }));
   $('#fCategory').value = categoryName(data.category);
+  fillMountSelect(data.mount || inferMount({ ...data, category: categoryName(data.category) }));
   $('#fPrice').value = data.price ?? '';
   $('#fQty').value = String(data.qty ?? 1);
   const fallbackFolder = state.folders.some((folder) => folder.id === (data.folderId || ui.folderId))
@@ -702,12 +764,35 @@ async function openItemSheet(id = null, preset = {}) {
   if (ui.tab === 'search') setTimeout(() => $('#fName').focus(), 260);
 }
 
+function fillMountSelect(value = '') {
+  const select = $('#fMount');
+  if (!select) return;
+  const current = value || select.value || '';
+  select.replaceChildren();
+  for (const option of mountSelectOptions()) {
+    select.append(h('option', { value: option.id, text: option.label }));
+  }
+  select.value = current;
+  syncMountField();
+}
+
+/** マウントはボディとレンズのときだけ出す（他のカテゴリでは隠す） */
+function syncMountField() {
+  const field = $('#mountField');
+  if (!field) return;
+  const name = $('#fCategory').value;
+  field.hidden = !(name === 'ボディ' || name === 'レンズ');
+}
+
 function readItemForm() {
+  const category = $('#fCategory').value;
+  const mountable = category === 'ボディ' || category === 'レンズ';
   return {
     name: $('#fName').value.trim(),
     maker: $('#fMaker').value.trim(),
     category: $('#fCategory').value,
     model: $('#fModel').value.trim(),
+    mount: mountable ? $('#fMount').value : '',
     price: $('#fPrice').value === '' ? null : Number($('#fPrice').value),
     qty: clampQty($('#fQty').value, 1),
     folderId: $('#fFolder').value,
@@ -906,6 +991,16 @@ function renderDeckDetail() {
   label.textContent = deckProgressLabel(deck, state.items);
   label.classList.toggle('done', summary.complete);
 
+  // ボディとレンズのマウントを照合して、使える／アダプター要をひと目で出す
+  const advice = deckMountAdvice(summary.rows.map((row) => row.item).filter(Boolean));
+  const mountNote = $('#deckMountNote');
+  const adviceText = mountAdviceText(advice);
+  mountNote.hidden = !adviceText;
+  mountNote.textContent = adviceText;
+  mountNote.classList.toggle('warn', advice.adapter.length > 0 && advice.usable.length === 0);
+  const memoField = $('#deckMemo');
+  if (memoField && memoField.value !== (deck.memo || '')) memoField.value = deck.memo || '';
+
   const box = $('#deckRows');
   box.replaceChildren();
   const wrap = h('div', { class: 'deckrows' });
@@ -922,7 +1017,14 @@ function renderDeckDetail() {
     check.append(icon('check'));
     node.append(check);
     const main = h('div', { class: 'checkmain', role: 'button', tabindex: '0', dataset: { action: 'edit' } });
-    main.append(h('div', { class: 'checkname', text: item ? item.name : '（見つかりません）' }));
+    const nameLine = h('div', { class: 'checkname' });
+    nameLine.append(h('span', { class: 'checkname-text', text: item ? item.name : '（見つかりません）' }));
+    if (item && item.mount) {
+      // レンズはボディとの相性で色を変える（ボディはそのままの色）
+      const status = categoryName(item.category) === 'レンズ' ? lensMountStatus(item, advice).status : 'body';
+      nameLine.append(h('span', { class: `mounttag ${status}`, text: mountShort(item.mount) }));
+    }
+    main.append(nameLine);
     const sub = item
       ? [item.maker, item.model, `所持 ${item.qty}`].filter(Boolean).join(' ・ ')
       : '機材が削除されています';
@@ -1121,6 +1223,7 @@ function renderJanResult(result) {
         h('span', { class: 'price', text: entry.price ? money(entry.price) : '価格なし' }))));
     const actions = h('div', { class: 'actions' });
     actions.append(h('button', { class: 'btn primary', type: 'button', dataset: { action: 'jan-add', jan: entry.jan } }, '機材に追加'));
+    actions.append(h('button', { class: 'btn', type: 'button', dataset: { action: 'jan-product', jan: entry.jan } }, '通販で探す'));
     wrap.append(actions);
   } else {
     wrap.append(h('p', { class: 'hint', text: 'カタログに無いJANです' }));
@@ -1549,6 +1652,11 @@ function bindEvents() {
       addCatalogToStock(add.dataset.jan);
       return;
     }
+    const product = event.target.closest('.catitem[data-jan]');
+    if (product) {
+      openProductSheet(product.dataset.jan);
+      return;
+    }
     const more = event.target.closest('[data-more-maker]');
     if (more) {
       const key = `${more.dataset.moreMaker}\u0000${more.dataset.moreSeries}`;
@@ -1587,6 +1695,21 @@ function bindEvents() {
     renderCatalog();
   });
 
+  // 商品の詳細（タップで開く。キーボードは Enter / スペース）
+  $('#btnProductAdd').addEventListener('click', () => {
+    if (!productJan) return;
+    addCatalogToStock(productJan);
+    closeSheet('sheetProduct');
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target;
+    const row = target && target.closest ? target.closest('.catitem[data-jan]') : null;
+    if (!row) return;
+    event.preventDefault();
+    openProductSheet(row.dataset.jan);
+  });
+
   // 検索
   $('#searchQ').addEventListener('input', () => {
     ui.searchQ = $('#searchQ').value;
@@ -1620,6 +1743,11 @@ function bindEvents() {
       addCatalogToStock(add.dataset.jan);
       return;
     }
+    const product = event.target.closest('.catitem[data-jan]');
+    if (product) {
+      openProductSheet(product.dataset.jan);
+      return;
+    }
     const row = event.target.closest('.row[data-id]');
     if (!row) return;
     if (event.target.closest('[data-action="menu"]')) {
@@ -1631,6 +1759,20 @@ function bindEvents() {
 
   // 機材シート
   $('#itemForm').addEventListener('submit', saveItemForm);
+  // マウントはカテゴリで出し分け、空のときは名前から候補を入れる
+  const fillMountGuess = () => {
+    const select = $('#fMount');
+    if (!select || select.value) return;
+    const guess = inferMount({
+      name: $('#fName').value, maker: $('#fMaker').value, model: $('#fModel').value, category: $('#fCategory').value,
+    });
+    if (guess) select.value = guess;
+  };
+  $('#fCategory').addEventListener('change', () => {
+    syncMountField();
+    fillMountGuess();
+  });
+  $('#fName').addEventListener('blur', fillMountGuess);
   $('#btnDeleteItem').addEventListener('click', deleteCurrentItem);
   $('#fFav').addEventListener('click', () => {
     const on = $('#fFav').getAttribute('aria-pressed') === 'true';
@@ -1782,6 +1924,17 @@ function bindEvents() {
     toast('チェックを戻しました');
   });
   $('#btnDeckAdd').addEventListener('click', () => openPicker(ui.deckId));
+  // 構成メモ（入力のたびにデッキと一緒に保存する）
+  const commitDeckMemo = () => {
+    const deck = deckById(ui.deckId);
+    if (!deck) return;
+    const text = ($('#deckMemo').value || '').slice(0, 300);
+    if (deck.memo === text) return;
+    replaceDeck({ ...deck, memo: text, updatedAt: new Date().toISOString() });
+    save();
+  };
+  $('#deckMemo').addEventListener('input', commitDeckMemo);
+  $('#deckMemo').addEventListener('blur', commitDeckMemo);
   $('#btnDeckMenu').addEventListener('click', () => openSheet('sheetDeckMenu'));
   $('#deckMenuRename').addEventListener('click', () => {
     closeSheet('sheetDeckMenu');
@@ -1872,6 +2025,9 @@ function bindEvents() {
     } else if (action === 'jan-new') {
       closeSheet('sheetJan');
       openItemSheet(null, { jan: button.dataset.jan });
+    } else if (action === 'jan-product') {
+      closeSheet('sheetJan');
+      openProductSheet(button.dataset.jan);
     }
   });
 

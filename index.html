@@ -305,6 +305,7 @@ try {
         <div class="field"><label for="fCategory">カテゴリ</label><select id="fCategory"></select></div>
       </div>
       <div class="field"><label for="fModel">型番</label><input id="fModel" maxlength="60" placeholder="ILCE-7M4" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="field" id="mountField"><label for="fMount">マウント</label><select id="fMount"></select></div>
       <div class="field-row">
         <div class="field"><label for="fPrice">価格（円）</label><input id="fPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="298000"></div>
         <div class="field"><label for="fQty">数量</label>
@@ -382,6 +383,11 @@ try {
     <button type="button" class="btn mini" id="btnDeckReset">すべて未チェックに戻す</button>
     <button type="button" class="btn mini icon" id="btnDeckMenu" aria-label="デッキのメニュー"><svg class="ic" aria-hidden="true"><use href="#i-more"/></svg></button>
   </div>
+  <div class="deck-mount-note" id="deckMountNote" hidden></div>
+  <div class="deck-memo">
+    <label for="deckMemo">構成メモ</label>
+    <textarea id="deckMemo" rows="2" maxlength="300" placeholder="例：R6 + RF24-105、予備バッテリー2本"></textarea>
+  </div>
   <div class="sheet-body" id="deckRows"></div>
 </div>
 
@@ -390,6 +396,22 @@ try {
   <h2 id="pickerTitle">機材を追加<button class="close" data-close="sheetPicker" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
   <div class="picker-search"><input id="pickerQ" type="search" placeholder="機材を絞る" autocomplete="off" aria-label="機材を絞る"></div>
   <div class="sheet-body" id="pickerList"></div>
+</div>
+
+<!-- カタログの商品詳細（商品名をタップすると開く） -->
+<div class="sheet" id="sheetProduct" role="dialog" aria-modal="true" aria-labelledby="productTitle">
+  <h2 id="productTitle"><span class="sheet-title" id="productName">商品</span><button class="close" data-close="sheetProduct" aria-label="閉じる"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></h2>
+  <div class="sheet-body">
+    <div class="product-meta" id="productMeta"></div>
+    <div class="product-shop">
+      <p class="hint" id="productQuery"></p>
+      <div class="shoplinks" id="productLinks"></div>
+    </div>
+  </div>
+  <div class="foot">
+    <button type="button" class="btn" data-close="sheetProduct">閉じる</button>
+    <button type="button" class="btn primary" id="btnProductAdd" data-action="product-add">機材に追加</button>
+  </div>
 </div>
 
 <!-- 並べ替え -->

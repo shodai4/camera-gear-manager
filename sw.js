@@ -1,8 +1,8 @@
 // カメリコ Service Worker（オフライン用キャッシュ）
-const CACHE = 'cameriko-v1';
+const CACHE = 'cameriko-v2';
 const ASSETS = [
   './', './index.html', './privacy.html', './terms.html', './support.html',
-  './styles.css', './app.js', './core.js', './deck.js', './icloud.js', './images.js',
+  './styles.css', './app.js', './core.js', './deck.js', './shops.js', './mount.js', './icloud.js', './images.js',
   './scanner.js', './admob.js', './export-file.js', './samples.js',
   './jan-database.js', './data/jan-part-1.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
