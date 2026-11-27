@@ -61,6 +61,7 @@ data/jan-part-3.js      主要メーカーの本体・レンズ・三脚・バ�
 data/jan-part-4.js      フィルター・純正バッテリー/グリップ・ジンバル・防湿庫・シネマ/高級機・サードパーティレンズ 525件（価格つき）
 data/jan-part-5.js      Peak Design・SmallRig・Ulanzi/Falcam・Profoto・Godox・Hollyland・Aputure・NiSi 152件（メーカー公式/正規取扱店の税込価格）
 data/jan-part-6.js      プロ機材・シネマ・スタジオ周辺機器 7,471件（システムファイブ／Ulanzi／NANLITE／Zhiyun の2026年11月28日時点の税込価格）
+data/jan-part-7.js      フィルム名機・オールドレンズ・生産完了デジタル名機 97件（中古参考相場つき／JANなし）
 images.js               写真（IndexedDB）とJANからの商品画像
 scanner.js              バーコード読取の方式選び（ネイティブ／BarcodeDetector／html5-qrcode）
 icloud.js               iCloud自動バックアップ（iOSのみ）
@@ -116,9 +117,9 @@ Pod install → 署名なしの Xcode ビルド検証までを macOS ランナ�
 
 ## カタログ
 
-内蔵カタログは **25,076件**（2026年11月28日時点）です。JANコードつきの辞書 16,041件
-（`data/jan-part-1a.js`〜`1d.js` の4ファイル）と、価格つきのカタログ 9,035件
-（`data/jan-part-2.js`〜`6.js`）を合わせたもので、**同じ型番＋メーカーが完全一致した21件だけ**
+内蔵カタログは **25,173件**（2026年11月28日時点）です。JANコードつきの辞書 16,041件
+（`data/jan-part-1a.js`〜`1d.js` の4ファイル）と、価格つきのカタログ 9,132件
+（`data/jan-part-2.js`〜`7.js`）を合わせたもので、**同じ型番＋メーカーが完全一致した21件だけ**
 JANと実売価格を1件に統合しています（型番の揺れや名前の似た商品を推測でまとめることはしていません）。
 形式はどのパートも11要素の配列です:
 
@@ -192,6 +193,22 @@ Thypoch（Simera／Ksana／Eureka）、Laowa（Nanomorph／Proteus／Zero-D）�
 Prime／Batis／Touit）、Canon CN-R、NANLITE・Aputure の LED など 947 件。マウントが商品名から
 判定できないボディ・レンズは収録していません（PL・ライカM・XCD・DJI DL は「その他」）。
 
+`data/jan-part-7.js` は、JANが付かない時代の**フィルム名機・オールドレンズ・生産完了デジタル名機**
+97件です（パート1〜6と重複する機種は入れていません）。フィルムボディはキヤノン F-1／AE-1／AE-1
+PROGRAM／A-1／T90／Canonet QL17 GIII、ニコン F／F2／F3／F4／F5／F6／FE2／FA／S3／SP、ペンタックス
+SP（Spotmatic）／MX／6x7、オリンパス OM-1／OM-2／PEN-F（ハーフ）／XA、ミノルタ CLE／α-7／α-9、
+コンタックス G1、ライカ M3／M4／M5／M7／IIIf／CL、ハッセルブラッド 500C/M／SWC、マミヤ 7／7II／
+RB67 Pro SD／C330、ローライフレックス 2.8F／3.5F、ブロニカ SQ-A／ETRSi、リンホフ、トヨ、ポラロイド
+SX-70。オールドレンズは M42（Super-Takumar・Flektogon・Biotar・Helios-44-2）、MFニッコール
+（Ai-S 50mm F1.4／50mm F1.2／85mm F1.4／105mm F2.5／Noct-Nikkor）、FD（New FD 50mm F1.4／
+85mm F1.2L）、EF名玉（50mm F1.2L／85mm F1.2L II／135mm F2L／24-70mm F2.8L II／70-200mm F2.8L IS II）、
+ライカM（Summicron／Summilux／Elmarit）、C/Y ツァイス（Planar／Distagon／Sonnar）、OMズイコー、
+MD/MCロッコール。デジタルは既存カタログに無かった EOS 5D Mark IV／6D Mark II／1D X Mark II、
+D5／Z6／Z7、α6500、GH5 など。中古参考相場は、取得できた機種だけ出典つきで入れています
+（`kakaku-used`＝価格.comの中古最安、`kakakuhikaku`＝中古相場の中央値、`mapcamera-used`＝
+マップカメラの中古価格帯、`camera-metrics`＝中古相場、`sateiscope`＝中古販売観測）。取れなかった
+ものは0（価格なし）で、推測では埋めていません。
+
 `jan-database.js` の `normalizeEntry` が次のように整えます。
 
 - カテゴリは7分類（`body` → ボディ、`lens` → レンズ、…）へ
@@ -242,7 +259,7 @@ EFボディにEF-Sレンズは付かない）。デッキの詳細が「OK／ア
   状態の補正・バックアップの往復・まとめる復元・CSV・localStorage 保存
 - `deck.test.js` — デッキ作成・数量・合計金額・所持超過・消えた機材・チェックとリセット・
   名前変更・複製・機材削除の連動
-- `jan.test.js` — 25,076件のJAN妥当性と重複・JANなし商品の収録／キー照合／検索／機材追加・
+- `jan.test.js` — 25,173件のJAN妥当性と重複・JANなし商品の収録／キー照合／検索／機材追加・
   メーカー空→その他・シリーズ空のまとめ・完全一致照合・価格の引き継ぎ・検索文字列のキャッシュ
 - `ios.test.js` — Info.plist（名前・カメラ・写真・暗号化・広告）・Podfile・entitlements・
   pbxproj・Capacitor のプラグイン登録・capacitor.config.json

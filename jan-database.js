@@ -5,7 +5,8 @@
 // 型番, 出典, シリーズ, キーワード, 価格]）。以前の {jan, name, ...} の object も読める。
 // JANが無い商品（型番・海外製品・メーカー直販など）は JAN を "" にすれば収録できる。
 // パートを増やすときは、import を1行足して PARTS に並べるだけでよい。
-// 1a〜1d は JANコードつきの辞書（約16,000件）を4つに分けたもの。2〜6 は JANなし／価格つきのカタログ。
+// 1a〜1d は JANコードつきの辞書（約16,000件）を4つに分けたもの。2〜7 は JANなし／価格つきのカタログ。
+// 7 はフィルム名機・オールドレンズ・生産完了デジタル名機。
 import { RAW as RAW_PART_1A } from './data/jan-part-1a.js';
 import { RAW as RAW_PART_1B } from './data/jan-part-1b.js';
 import { RAW as RAW_PART_1C } from './data/jan-part-1c.js';
@@ -15,10 +16,11 @@ import { RAW as RAW_PART_3 } from './data/jan-part-3.js';
 import { RAW as RAW_PART_4 } from './data/jan-part-4.js';
 import { RAW as RAW_PART_5 } from './data/jan-part-5.js';
 import { RAW as RAW_PART_6 } from './data/jan-part-6.js';
+import { RAW as RAW_PART_7 } from './data/jan-part-7.js';
 import { categoryName, createItem, normalizeJAN, normalizeSearchText, searchTokens } from './core.js';
 import { inferMount } from './mount.js';
 
-const PARTS = [RAW_PART_1A, RAW_PART_1B, RAW_PART_1C, RAW_PART_1D, RAW_PART_2, RAW_PART_3, RAW_PART_4, RAW_PART_5, RAW_PART_6];
+const PARTS = [RAW_PART_1A, RAW_PART_1B, RAW_PART_1C, RAW_PART_1D, RAW_PART_2, RAW_PART_3, RAW_PART_4, RAW_PART_5, RAW_PART_6, RAW_PART_7];
 
 /** 収録データが仮データか（実データに差し替えたら false にする） */
 export const CATALOG_PROVISIONAL = false;

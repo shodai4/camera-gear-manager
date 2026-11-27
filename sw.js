@@ -6,7 +6,7 @@ const ASSETS = [
   './scanner.js', './admob.js', './export-file.js', './samples.js',
   './jan-database.js', './data/jan-part-1a.js', './data/jan-part-1b.js', './data/jan-part-1c.js',
   './data/jan-part-1d.js', './data/jan-part-2.js', './data/jan-part-3.js',
-  './data/jan-part-4.js', './data/jan-part-5.js', './data/jan-part-6.js',
+  './data/jan-part-4.js', './data/jan-part-5.js', './data/jan-part-6.js', './data/jan-part-7.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   // バーコード読取（同梱。CDNからは読まないので、オフラインでも同じ手触りになる）
   './vendor/html5-qrcode.min.js',
