@@ -3,9 +3,12 @@
 // 間違って「使える」と言わないことを優先する。
 // DOM に触れないので node --test からそのまま呼べる。
 
-/** 選べるマウント（この並びが選択肢の順。short はデッキのバッジ用の短い表示） */
+/** 選べるマウント（この並びが選択肢の順。short はデッキのバッジ用の短い表示）
+ *  family が同じものは「そのまま付く」とみなす（RF と RF-S、E と FE など）。
+ */
 export const MOUNTS = [
   { id: 'RF', label: 'RF', short: 'RF', family: 'RF' },
+  { id: 'RF-S', label: 'RF-S', short: 'RF-S', family: 'RF' },
   { id: 'EF', label: 'EF', short: 'EF', family: 'EF' },
   { id: 'EF-S', label: 'EF-S', short: 'EF-S', family: 'EFS' },
   { id: 'EF-M', label: 'EF-M', short: 'EF-M', family: 'EFM' },
@@ -38,12 +41,13 @@ function normalizeText(value) {
 export function normalizeMount(value) {
   const raw = normalizeText(value);
   if (!raw) return '';
-  const upper = raw.toUpperCase().replace(/\s+/g, '');
-  const direct = MOUNTS.find((mount) => mount.id.toUpperCase() === upper);
+  const upper = raw.toUpperCase().replace(/[\s-]/g, '');
+  const direct = MOUNTS.find((mount) => mount.id.toUpperCase().replace(/[\s-]/g, '') === upper);
   if (direct) return direct.id;
   if (/^(E|FE)(マウント)?$/.test(upper)) return 'E';
-  if (/^EF-?M$/.test(upper)) return 'EF-M';
-  if (/^EF-?S$/.test(upper)) return 'EF-S';
+  if (/^EFM$/.test(upper)) return 'EF-M';
+  if (/^EFS$/.test(upper)) return 'EF-S';
+  if (/^(RFS|RF-S)$/.test(upper)) return 'RF-S';
   const byLabel = MOUNTS.find((mount) => normalizeText(mount.label) === raw);
   if (byLabel) return byLabel.id;
   if (raw.includes('マイクロフォーサーズ') || raw === 'mft') return 'MFT';
@@ -77,27 +81,54 @@ export function mountFamily(value) {
  * 「EF-M」は「EF」より先、「RF」は「F」より先に置く（短い名前が長い名前に食われないように）。
  */
 const RULES = [
+  // Blackmagic Design のシネマカメラは型番にマウント名が入らないので、製品名で判定する。
+  // PYXIS 6K（無印）と Cinema Camera 6K は L マウント、Pocket Cinema Camera 6K 系は EF、4K/Micro Studio は MFT。
+  { mount: 'EF', re: /pocket cinema camera 6k/ },
+  { mount: 'MFT', re: /pocket cinema camera 4k|micro studio camera/ },
+  { mount: 'L', re: /pyxis 6k|cinema camera 6k/ },
+  // ライカSL / ハッセルブラッド / ライカM（Mマウントは選択肢に無いので「その他」）
+  { mount: 'L', re: /\bsl[23]\b|leica\s?sl/ },
+  { mount: 'OTHER', re: /ハッセルブラッド|hasselblad|x2d|907x|(?<![a-z0-9-])m1[01]\b|leica\s?m\d|ライカ\s?m\d/ },
   { mount: 'EF-M', re: /ef-?m\b|\befm\d|eos\s?m\d/ },
   { mount: 'EF-S', re: /ef-?s\b|\befs\d/ },
+  // RF-S（APS-C用RF）は RF より先に見る（"rf-s18-45" を RF と読まない）
+  { mount: 'RF-S', re: /rf-?s\s?\d|rf-?s\s?マウント|rf-?sレンズ/ },
+  // PL・ライカM・XCD・DJI DL は選択肢に無いので「その他」。L より先に見る（「PLマウント」を L と読まない）
+  { mount: 'OTHER', re: /\bpl\s?マウント|\bplマウント用|ライカ\s?m\s?マウント|leica\s?m\s?マウント|m-?mount\b|xcd\s?マウント|\bdl\s?マウント|その他\s?マウント/ },
   { mount: 'RF', re: /rf-?s?\d|rf\s?マウント|rfレンズ|eos\s?rp?\b|eos\s?r\d/ },
   { mount: 'EF', re: /\bef-?s?\d|ef\s?マウント|efレンズ|eos\s?\d+d\b|eos\s?kiss/ },
-  { mount: 'Z', re: /nikon\s?z|nikkor\s?z|\bz\s?マウント|\bz\s?(?:5|6|7|8|9|30|50|fc)\b|\bz\d{1,2}\b|\bz\s?\d+-\d+\s?mm/ },
+  { mount: 'Z', re: /nikon\s?z|nikkor\s?z|\bz\s?マウント|\bz\s?(?:fc|f|[1-9]\d?(?:ii|iii|iib)?)\b|\bz\s?\d+-\d+\s?mm/ },
   { mount: 'F', re: /nikkor|\bf\s?マウント|\baf-[sp]\b|\bd\d{3,4}\b|\bnikon\s?f\b/ },
   {
     mount: 'E',
     re: /\be\s?マウント|\bfe\s?\d|\be\s?\d{1,3}(?:-\d{1,3})?\s?mm|\bsel\d|\bilce-|α\d{4}|\ba7\s?(?:2|3|4|r|c|s|m)?\b|\ba6\d{3}\b|\ba1\b|\ba9\b|\bzv-e|\bfx3\b|\bfx30\b/,
   },
-  { mount: 'X', re: /\bx\s?マウント|\bxf\s?\d|\bxc\s?\d|\bx-t\d|\bx-h\d|\bx-s\d|\bx-e\d|\bx-pro\d?/ },
+  { mount: 'X', re: /\bx\s?マウント|\bxf\s?\d|\bxc\s?\d|\bx-t\d|\bx-h\d|\bx-s\d|\bx-e\d|\bx-m\d|\bx-pro\d?/ },
   { mount: 'G', re: /\bg\s?マウント|\bgfx|\bgf\d{2,3}\b/ },
-  { mount: 'MFT', re: /マイクロフォーサーズ|\bmft\b|m\.?zuiko|lumix\s?g|\be-m\d|\be-p[l]?\d|\bom-\d|\bgh\d/ },
-  { mount: 'L', re: /\bl\s?マウント|lumix\s?s\d|leica\s?sl|leica\s?tl|leica\s?cl|\bfp\b|\bsl2\b/ },
+  { mount: 'MFT', re: /マイクロフォーサーズ|\bmft\b|m\.?zuiko|leica\s?dg|lumix\s?(?:dc-)?g\d|lumix\s?g\b|\be-m\d|\be-p[l]?\d|\bom-\d|\bom\s?system\s?(?:pen|om)|\bgh\d/ },
+  { mount: 'L', re: /\bl\s?マウント|lumix\s?(?:dc-)?s\d|lumix\s?s\b|leica\s?sl|leica\s?tl|leica\s?cl|\bfp\b|\bsl2\b/ },
   { mount: 'K', re: /\bk\s?マウント|pentax\s?k|\bk-[135]\b|\bk-70\b|\bk-30\b|smc\s?pentax/ },
   { mount: 'OTHER', re: /\bq\s?マウント|\bother\s?マウント/ },
+  // サードパーティ製の「◯◯用」表記（例:「ソニーE用」「キヤノンRF用」「ニコンZ用」）。
+  // 「iPhone用」のような紛れを避けるため、メーカー名か「◯マウント用」と組で見る。
+  { mount: 'RF', re: /キヤノン\s?rf用|rfマウント用|canon\s?rf用/ },
+  { mount: 'RF-S', re: /キヤノン\s?rf-?s用|rf-?sマウント用/ },
+  { mount: 'EF', re: /キヤノン\s?ef用|efマウント用|canon\s?ef用/ },
+  { mount: 'EF-M', re: /キヤノン\s?ef-?m用|ef-?mマウント用/ },
+  { mount: 'EF-S', re: /キヤノン\s?ef-?s用|ef-?sマウント用/ },
+  { mount: 'Z', re: /ニコン\s?z用|nikkor\s?z用|zマウント用|nikon\s?z用/ },
+  { mount: 'E', re: /ソニー\s?e用|sony\s?e用|eマウント用|α用/ },
+  { mount: 'L', re: /ライカ\s?l用|leica\s?l用|lマウント用|シグマ\s?l用/ },
+  { mount: 'X', re: /フジ\s?x用|xマウント用|xfマウント用/ },
+  { mount: 'G', re: /gfx用|gマウント用/ },
+  { mount: 'K', re: /ペンタックス\s?k用|kマウント用|pentax\s?k用/ },
+  { mount: 'MFT', re: /マイクロフォーサーズ用|mft用|マイクロフォーサーズマウント/ },
+  { mount: 'F', re: /ニコン\s?f用|fマウント用|nikon\s?f用/ },
   // マウント名が無いときの手がかり（「キヤノン用」など）。曖昧なので最後に見る。
   { mount: 'EF', re: /キヤノン用/ },
   { mount: 'F', re: /ニコン用/ },
   { mount: 'E', re: /ソニー用/ },
-  { mount: 'X', re: /フジフイルム用|富士フイルム用/ },
+  { mount: 'X', re: /フジフイルム用|富士フイルム用|フジノン用/ },
   { mount: 'MFT', re: /パナソニック用|オリンパス用/ },
 ];
 
@@ -137,7 +168,10 @@ export function mountMatch(bodyMount, lensMount) {
   const lens = normalizeMount(lensMount);
   if (!body || !lens) return 'unknown';
   if (body === lens) return 'same';
-  return mountFamily(body) === mountFamily(lens) ? 'same' : 'other';
+  if (mountFamily(body) && mountFamily(body) === mountFamily(lens)) return 'same';
+  // EF-SボディにはEFレンズも付く（逆のEFボディ×EF-Sレンズは付かない）
+  if (body === 'EF-S' && lens === 'EF') return 'same';
+  return 'other';
 }
 
 /**

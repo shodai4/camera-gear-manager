@@ -58,6 +58,16 @@ export function buildWebDir({ root = ROOT, outDir = WWW_DIR, assets = WEB_ASSETS
     fs.copyFileSync(src, dest);
     copied.push(rel);
   }
+  // 以前の実行で残った data/*.js を消す。
+  // パートを統合・改名したとき（jan-part-1.js → 1a〜1d など）に、
+  // 古いファイルが www/ に残ってアプリに同梱されるのを防ぐ。
+  const outDataDir = path.join(outDir, 'data');
+  const keep = new Set(dataAssets.map((rel) => path.basename(rel)));
+  if (fs.existsSync(outDataDir)) {
+    for (const file of fs.readdirSync(outDataDir)) {
+      if (file.endsWith('.js') && !keep.has(file)) fs.rmSync(path.join(outDataDir, file), { force: true });
+    }
+  }
   return { copied, missing };
 }
 

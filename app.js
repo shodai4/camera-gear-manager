@@ -12,8 +12,8 @@ import {
   setEntryQty, toggleChecked,
 } from './deck.js';
 import {
-  CATALOG_PROVISIONAL, JAN_DICTIONARY, catalogCount, catalogToItem, catalogTree,
-  lookupJAN, searchCatalog,
+  CATALOG_PROVISIONAL, JAN_DICTIONARY, catalogCount, catalogKey, catalogToItem, catalogTree,
+  countOwned, findCatalogEntry, lookupJAN, searchCatalog, warmSearchCache,
 } from './jan-database.js';
 import {
   compressImageFile, deletePhoto, fetchProductImageInfo, getPhoto, listPhotos, putPhoto,
@@ -407,17 +407,19 @@ function renderDecks() {
 
 function catalogItemRow(entry) {
   // 行そのものをタップすると商品の詳細（通販リンク付き）が開く。＋は機材に追加。
+  // JANが無い商品もあるので、行の識別は catalogKey（JAN または nojan:メーカー:型番）。
+  const key = catalogKey(entry);
   const row = h('div', {
-    class: 'catitem', role: 'button', tabindex: '0', dataset: { jan: entry.jan, action: 'product' },
+    class: 'catitem', role: 'button', tabindex: '0', dataset: { key, jan: entry.jan, action: 'product' },
   });
   const name = h('div', { class: 'cname' });
   name.append(h('b', { text: entry.name }));
-  const sub = [entry.model, entry.spec, entry.size].filter(Boolean).join(' ・ ') || entry.jan;
+  const sub = [entry.model, entry.spec, entry.size].filter(Boolean).join(' ・ ') || entry.jan || entry.series;
   name.append(h('span', { text: sub }));
   row.append(name);
   if (entry.price) row.append(h('span', { class: 'cprice', text: money(entry.price) }));
   const add = h('button', {
-    class: 'addbtn', type: 'button', 'aria-label': `${entry.name}を機材に追加`, dataset: { action: 'add', jan: entry.jan },
+    class: 'addbtn', type: 'button', 'aria-label': `${entry.name}を機材に追加`, dataset: { action: 'add', key, jan: entry.jan },
   });
   add.append(icon('plus'));
   row.append(add);
@@ -426,15 +428,15 @@ function catalogItemRow(entry) {
 
 /* ---------------- 商品の詳細シート ---------------- */
 
-let productJan = '';
+let productKey = '';
 
-function openProductSheet(jan) {
-  const entry = lookupJAN(jan, JAN_DICTIONARY);
+function openProductSheet(key) {
+  const entry = findCatalogEntry(key, JAN_DICTIONARY);
   if (!entry) {
     toast('カタログにありません');
     return;
   }
-  productJan = entry.jan;
+  productKey = catalogKey(entry);
   renderProductSheet(entry);
   openSheet('sheetProduct');
 }
@@ -458,7 +460,7 @@ function renderProductSheet(entry) {
       h('span', { class: 'plabel', text: '参考価格' }),
       h('span', { class: 'pvalue', text: money(entry.price) })));
   }
-  const owned = state.items.filter((item) => item.jan === entry.jan).length;
+  const owned = countOwned(entry, state.items);
   if (owned) {
     meta.append(h('div', { class: 'prow' },
       h('span', { class: 'plabel', text: '持っている' }),
@@ -474,6 +476,7 @@ function renderProductSheet(entry) {
       dataset: { shop: link.id }, text: link.label,
     }));
   }
+  $('#btnProductAdd').dataset.key = catalogKey(entry);
   $('#btnProductAdd').dataset.jan = entry.jan;
 }
 
@@ -525,13 +528,21 @@ function renderCatalog() {
   $('#catToggleAll').textContent = ui.openMakers.size ? 'すべて閉じる' : 'すべて開く';
   const group = h('div', { class: 'tree' });
   for (const maker of tree) {
-    const node = h('div', { class: `tnode${ui.openMakers.has(maker.name) ? ' open' : ''}` });
+    const open = ui.openMakers.has(maker.name);
+    const node = h('div', { class: `tnode${open ? ' open' : ''}` });
     const head = h('button', { class: 'thead', type: 'button', dataset: { maker: maker.name } });
     head.append(icon('chevron', 'chev'));
     head.append(h('span', { class: 'tname', text: maker.name }));
     head.append(h('span', { class: 'tcount', text: String(maker.count) }));
     node.append(head);
     const seriesBox = h('div', { class: 'tseries' });
+    // 閉じているメーカーの中身（シリーズと商品）は作らない。
+    // 2.5万件・1,200メーカーになると、毎回すべて組み立てると重いので、開いたときだけ作る。
+    if (!open) {
+      node.append(seriesBox);
+      group.append(node);
+      continue;
+    }
     for (const series of maker.series) {
       const key = `${maker.name}\u0000${series.name}`;
       const snode = h('div', { class: `snode${ui.openSeries.has(key) ? ' open' : ''}` });
@@ -566,8 +577,8 @@ function renderCatalog() {
 
 /* ---------------- 検索タブ ---------------- */
 
-function addCatalogToStock(jan, { quiet = false } = {}) {
-  const entry = lookupJAN(jan, JAN_DICTIONARY);
+function addCatalogToStock(key, { quiet = false } = {}) {
+  const entry = findCatalogEntry(key, JAN_DICTIONARY);
   if (!entry) {
     toast('カタログにありません');
     return null;
@@ -1649,12 +1660,12 @@ function bindEvents() {
   $('#catTree').addEventListener('click', (event) => {
     const add = event.target.closest('[data-action="add"]');
     if (add) {
-      addCatalogToStock(add.dataset.jan);
+      addCatalogToStock(add.dataset.key || add.dataset.jan);
       return;
     }
-    const product = event.target.closest('.catitem[data-jan]');
+    const product = event.target.closest('.catitem[data-key]');
     if (product) {
-      openProductSheet(product.dataset.jan);
+      openProductSheet(product.dataset.key);
       return;
     }
     const more = event.target.closest('[data-more-maker]');
@@ -1686,28 +1697,27 @@ function bindEvents() {
       ui.openMakers.clear();
       ui.openSeries.clear();
     } else {
+      // メーカーだけを開く（シリーズの中の商品は、タップしたシリーズだけ出す）。
+      // 2.5万件を一度に組み立てると固まるため、「すべて開く」でもシリーズ見出しまでにする。
       const tree = catalogTree(JAN_DICTIONARY);
-      for (const maker of tree) {
-        ui.openMakers.add(maker.name);
-        for (const series of maker.series) ui.openSeries.add(`${maker.name}\u0000${series.name}`);
-      }
+      for (const maker of tree) ui.openMakers.add(maker.name);
     }
     renderCatalog();
   });
 
   // 商品の詳細（タップで開く。キーボードは Enter / スペース）
   $('#btnProductAdd').addEventListener('click', () => {
-    if (!productJan) return;
-    addCatalogToStock(productJan);
+    if (!productKey) return;
+    addCatalogToStock(productKey);
     closeSheet('sheetProduct');
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const target = event.target;
-    const row = target && target.closest ? target.closest('.catitem[data-jan]') : null;
+    const row = target && target.closest ? target.closest('.catitem[data-key]') : null;
     if (!row) return;
     event.preventDefault();
-    openProductSheet(row.dataset.jan);
+    openProductSheet(row.dataset.key);
   });
 
   // 検索
@@ -1740,12 +1750,12 @@ function bindEvents() {
   $('#searchResults').addEventListener('click', (event) => {
     const add = event.target.closest('[data-action="add"]');
     if (add) {
-      addCatalogToStock(add.dataset.jan);
+      addCatalogToStock(add.dataset.key || add.dataset.jan);
       return;
     }
-    const product = event.target.closest('.catitem[data-jan]');
+    const product = event.target.closest('.catitem[data-key]');
     if (product) {
-      openProductSheet(product.dataset.jan);
+      openProductSheet(product.dataset.key);
       return;
     }
     const row = event.target.closest('.row[data-id]');
@@ -2172,6 +2182,8 @@ async function init() {
   bindEvents();
   renderAll();
   setTab('stock');
+  // カタログ検索用の文字列を裏で温めておく（最初の入力で引っかからないように）
+  warmSearchCache().catch(() => {});
   try {
     setupAdBanner();
   } catch {

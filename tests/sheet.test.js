@@ -61,14 +61,15 @@ test('デッキの機材選びシートは一覧の受け皿を持つ', () => {
 test('カタログの行はタップで商品の詳細を開く（＋は機材に追加のまま）', () => {
   const app = read('app.js');
   const row = app.slice(app.indexOf('function catalogItemRow'), app.indexOf('function renderCatalog'));
-  assert.match(row, /dataset: \{ jan: entry\.jan, action: 'product' \}/);
-  assert.match(row, /dataset: \{ action: 'add', jan: entry\.jan \}/);
+  // JANが無い商品もあるので、行の識別は catalogKey（JAN または nojan:メーカー:型番）
+  assert.match(row, /dataset: \{ key, jan: entry\.jan, action: 'product' \}/);
+  assert.match(row, /dataset: \{ action: 'add', key, jan: entry\.jan \}/);
   // カタログタブと検索タブのどちらでも同じように開く
   for (const root of ["$('#catTree')", "$('#searchResults')"]) {
     const start = app.indexOf(`${root}.addEventListener('click'`);
     const handler = app.slice(start, app.indexOf('});', start));
-    assert.match(handler, /closest\('\.catitem\[data-jan\]'\)/, `${root} が商品の行を拾っていません`);
-    assert.match(handler, /openProductSheet\(product\.dataset\.jan\)/, `${root} が詳細を開いていません`);
+    assert.match(handler, /closest\('\.catitem\[data-key\]'\)/, `${root} が商品の行を拾っていません`);
+    assert.match(handler, /openProductSheet\(product\.dataset\.key\)/, `${root} が詳細を開いていません`);
   }
 });
 
@@ -77,7 +78,7 @@ test('詳細シートの「機材に追加」は商品を在庫へ入れ、シ�
   const start = app.indexOf("$('#btnProductAdd').addEventListener");
   assert.ok(start > 0);
   const handler = app.slice(start, app.indexOf('});', start));
-  assert.match(handler, /addCatalogToStock\(productJan\)/);
+  assert.match(handler, /addCatalogToStock\(productKey\)/);
   assert.match(handler, /closeSheet\('sheetProduct'\)/);
 });
 

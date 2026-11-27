@@ -4,6 +4,7 @@ npm-debug.log*
 *.local
 .env
 .preview/
+.kk/
 www/
 ios/
 !plugins/cameriko-barcode-scanner/ios/

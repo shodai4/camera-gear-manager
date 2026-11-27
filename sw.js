@@ -1,10 +1,12 @@
 // カメリコ Service Worker（オフライン用キャッシュ）
-const CACHE = 'cameriko-v2';
+const CACHE = 'cameriko-v4';
 const ASSETS = [
   './', './index.html', './privacy.html', './terms.html', './support.html',
   './styles.css', './app.js', './core.js', './deck.js', './shops.js', './mount.js', './icloud.js', './images.js',
   './scanner.js', './admob.js', './export-file.js', './samples.js',
-  './jan-database.js', './data/jan-part-1.js',
+  './jan-database.js', './data/jan-part-1a.js', './data/jan-part-1b.js', './data/jan-part-1c.js',
+  './data/jan-part-1d.js', './data/jan-part-2.js', './data/jan-part-3.js',
+  './data/jan-part-4.js', './data/jan-part-5.js', './data/jan-part-6.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   // バーコード読取（同梱。CDNからは読まないので、オフラインでも同じ手触りになる）
   './vendor/html5-qrcode.min.js',

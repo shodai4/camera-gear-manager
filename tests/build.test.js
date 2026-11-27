@@ -18,11 +18,14 @@ test('www/ へ公開ファイルをすべてコピーできる（欠けなし）
   assert.ok(copied.includes('app.js'));
   assert.ok(copied.includes('core.js'));
   assert.ok(copied.includes('deck.js'));
-  assert.ok(copied.includes('data/jan-part-1.js'));
+  assert.ok(copied.includes('data/jan-part-1a.js'));
+  assert.ok(copied.includes('data/jan-part-1b.js'));
+  assert.ok(copied.includes('data/jan-part-2.js'));
   assert.ok(copied.includes('vendor/html5-qrcode.min.js'));
   assert.ok(fs.existsSync(path.join(out, 'index.html')));
   assert.ok(fs.existsSync(path.join(out, 'deck.js')));
-  assert.ok(fs.existsSync(path.join(out, 'data', 'jan-part-1.js')));
+  assert.ok(fs.existsSync(path.join(out, 'data', 'jan-part-1a.js')));
+  assert.ok(fs.existsSync(path.join(out, 'data', 'jan-part-2.js')));
   for (const asset of WEB_ASSETS) assert.ok(fs.existsSync(new URL(asset, root)), `${asset} がありません`);
   fs.rmSync(out, { recursive: true, force: true });
 });
@@ -95,11 +98,24 @@ test('見た目はアイボリー基調・ダーク対応・下部タブ', () =>
   assert.match(css, /\.fab/);
 });
 
-test('Service Worker は cameriko-v2 で、主要ファイルをキャッシュする', () => {
+test('Service Worker は cameriko-v4 で、主要ファイルをキャッシュする', () => {
   const sw = read('sw.js');
-  assert.match(sw, /const CACHE = 'cameriko-v2'/);
-  for (const file of ['index.html', 'app.js', 'core.js', 'deck.js', 'shops.js', 'data/jan-part-1.js', 'vendor/html5-qrcode.min.js']) {
+  assert.match(sw, /const CACHE = 'cameriko-v4'/);
+  for (const file of ['index.html', 'app.js', 'core.js', 'deck.js', 'shops.js', 'data/jan-part-1a.js', 'data/jan-part-2.js', 'vendor/html5-qrcode.min.js']) {
     assert.ok(sw.includes(`./${file}`), `${file} がキャッシュ一覧にありません`);
+  }
+});
+
+// データファイルを増やしたら、Service Worker のキャッシュ一覧と jan-database.js の PARTS の
+// 両方に漏れなく入っているか（オフラインでカタログが欠けないか）を実際のファイル一覧と突き合わせる
+test('data/ の パートはすべて jan-database.js と sw.js から参照されている', () => {
+  const dataFiles = fs.readdirSync(new URL('../data/', import.meta.url)).filter((f) => f.endsWith('.js')).sort();
+  assert.ok(dataFiles.length >= 9, `${dataFiles.length} ファイル`);
+  const db = read('jan-database.js');
+  const sw = read('sw.js');
+  for (const file of dataFiles) {
+    assert.ok(db.includes(`./data/${file}`), `jan-database.js が ${file} を読み込んでいません`);
+    assert.ok(sw.includes(`./data/${file}`), `sw.js のキャッシュ一覧に ${file} がありません`);
   }
 });
 
@@ -127,4 +143,16 @@ test('法務・サポートページは端末内保存と通信の範囲を書�
   const support = read('support.html');
   assert.match(support, /よくある質問/);
   assert.match(support, /バックアップ/);
+});
+
+test('ビルドは前回の data/*.js が残っていても消す（古いパートを同梱しない）', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'cameriko-build-stale-'));
+  const stale = path.join(out, 'data', 'jan-part-0.js');
+  fs.mkdirSync(path.dirname(stale), { recursive: true });
+  fs.writeFileSync(stale, 'export const RAW = [];\n');
+  const { missing } = buildWebDir({ outDir: out });
+  assert.deepEqual(missing, []);
+  assert.equal(fs.existsSync(stale), false, '古い data/jan-part-0.js が残っています');
+  assert.ok(fs.existsSync(path.join(out, 'data', 'jan-part-1a.js')));
+  fs.rmSync(out, { recursive: true, force: true });
 });

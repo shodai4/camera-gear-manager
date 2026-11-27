@@ -178,3 +178,60 @@ test('デッキの構成メモは保存・複製・読み直しで残る', () =>
   const withEntry = { ...withMemo, entries: [{ itemId: 'a', qty: 1 }], checked: [] };
   assert.equal(deckSummary(withEntry, items).value, 100000);
 });
+
+test('RF-S（キヤノンのAPS-C用RF）をRFと分けて扱い、ボディ側とは噛み合わせる', () => {
+  assert.equal(normalizeMount('RF-S'), 'RF-S');
+  assert.equal(normalizeMount('RFS'), 'RF-S');
+  assert.equal(mountShort('RF-S'), 'RF-S');
+  assert.equal(inferMount({ name: 'キヤノン RF-S18-45mm F4.5-6.3 IS STM' }), 'RF-S');
+  assert.equal(inferMount({ name: 'RF-S 55-210mm F5-6.3 IS STM' }), 'RF-S');
+  assert.equal(inferMount({ name: 'RF50mm F1.8 STM' }), 'RF');
+  assert.equal(mountMatch('RF', 'RF-S'), 'same');
+  assert.equal(mountMatch('RF-S', 'RF'), 'same');
+  assert.equal(mountMatch('RF-S', 'EF'), 'other');
+});
+
+test('EF-SボディにはEFレンズも付く（EFボディにEF-Sレンズは付かない）', () => {
+  assert.equal(mountMatch('EF-S', 'EF'), 'same');
+  assert.equal(mountMatch('EF-S', 'EF-S'), 'same');
+  assert.equal(mountMatch('EF', 'EF-S'), 'other');
+  assert.equal(mountMatch('EF-M', 'EF'), 'other');
+});
+
+test('サードパーティの「◯◯用」表記からマウントを推定する', () => {
+  assert.equal(inferMount({ name: '18-300mm F/3.5-6.3 Di III-A VC VXD (Model B061) [キヤノンRF用]' }), 'RF');
+  assert.equal(inferMount({ name: '20-200mm F3.5-6.3 DG [ソニーE用]' }), 'E');
+  assert.equal(inferMount({ name: '50-400mm F/4.5-6.3 Di III VC VXD (Model A067) [ニコンZ用]' }), 'Z');
+  assert.equal(inferMount({ name: '50-120mm F2.8 DC OS [フジフイルム用]' }), 'X');
+  assert.equal(inferMount({ name: '28-70mm F2.8 DG DN [ライカL用]' }), 'L');
+  assert.equal(inferMount({ name: '25mm F1.7 [マイクロフォーサーズ用]' }), 'MFT');
+  assert.equal(inferMount({ name: '50mm F1.8 [キヤノンEF用]' }), 'EF');
+  // 「iPhone用」のような紛れはマウントと読まない
+  assert.equal(inferMount({ name: 'iPhone用 カメラケース' }), '');
+  assert.equal(inferMount({ name: 'タブレット用 スタンド' }), '');
+});
+
+test('主要ボディ・レンズはマウントが埋まる（デッキ照合が効く）', async () => {
+  const { JAN_DICTIONARY } = await import('../jan-database.js');
+  const COMPACT = /PowerShot|IXY|RICOH GR|(?<!GF)X100|COOLPIX|DSC-|VLOGCAM ZV-1|TG-|Tough|LUMIX DC-(?:TZ|TX|FZ|L10|SZ)|X-HF1|コンパクト|LEICA Q\d|\bQ3\b|D-LUX/;
+  const nojanBodies = JAN_DICTIONARY.filter((entry) => !entry.jan && entry.category === 'ボディ');
+  const nojanLenses = JAN_DICTIONARY.filter((entry) => !entry.jan && entry.category === 'レンズ');
+  assert.ok(nojanBodies.length >= 40, `${nojanBodies.length}件`);
+  assert.ok(nojanLenses.length >= 40, `${nojanLenses.length}件`);
+  for (const entry of nojanBodies) {
+    if (COMPACT.test(entry.name)) {
+      assert.equal(inferMount(entry), '', `${entry.name} は固定レンズなのでマウントなし`);
+      continue;
+    }
+    assert.ok(inferMount(entry), `${entry.name} のマウントが未判定です`);
+  }
+  // レンズは「◯◯用」が書かれていないサードパーティ品だけ未判定でよい
+  const unknownLenses = nojanLenses.filter((entry) => !inferMount(entry));
+  assert.ok(unknownLenses.length <= 6, `未判定のレンズが多い: ${unknownLenses.map((e) => e.name).join(' / ')}`);
+  // 富士フイルム・キヤノン・ニコン・ソニーのレンズは必ず埋まっている
+  for (const entry of nojanLenses) {
+    if (['キヤノン', 'ニコン', 'ソニー', '富士フイルム'].includes(entry.maker)) {
+      assert.ok(inferMount(entry), `${entry.maker} ${entry.name} のマウントが未判定です`);
+    }
+  }
+});
